@@ -1,0 +1,25 @@
+// Cloudflare Workers config for Thesis Proxy (worker.js + public/ assets).
+// Deploy from this folder:
+//   npx wrangler login
+//   npx wrangler deploy
+// Wrangler prints your Worker URL: https://thesis-proxy.<your-subdomain>.workers.dev
+// The deployed URL is already set in THESIS_PROXY_HOSTED in index.html.
+// If you deploy under a different subdomain, update THESIS_PROXY_HOSTED in
+// index.html and upload it to GitHub.
+// The proxy page encodes the target address, so the typed site name does not
+// appear in the proxy URLs. If your network blocks *.workers.dev itself, put
+// the Worker on your own domain (the domain must be on your Cloudflare
+// account) and add it in the Cloudflare dashboard under Workers & Pages >
+// thesis-proxy > Settings > Domains & Routes, or add a route here:
+//   "routes": [{ "pattern": "thesis.your-domain.com", "custom_domain": true }]
+// Then set THESIS_PROXY_HOSTED in index.html to that address.
+{
+  "name": "thesis-proxy",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  }
+}

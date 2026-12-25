@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#15121f">
-  <title>Thesis Proxy</title>
+  <title>Thesis</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="bar" id="toolbar" hidden>
-    <a class="brand" href="/" aria-label="Thesis Proxy home">Thesis Proxy</a>
+    <a class="brand" href="/" aria-label="Thesis home">Thesis</a>
     <button class="bar-btn" id="backButton" type="button" aria-label="Go back in the site">Back</button>
     <form id="proxyForm" class="row" autocomplete="off">
       <label class="sr-only" for="urlInput">Web address or search</label>
@@ -22,9 +22,9 @@
   <main class="stage">
     <section id="welcome" class="welcome">
       <div class="card">
-        <p class="brand-label">Thesis Proxy</p>
-        <h1>Open a website through this proxy.</h1>
-        <p class="lead">Type a web address. This site loads it through its own proxy relay, so sites that block normal embedding can open here.</p>
+        <p class="brand-label">Thesis</p>
+        <h1>Open a website.</h1>
+        <p class="lead">Type a web address. Thesis loads it through its own relay, so sites that block normal embedding can open here.</p>
         <form id="homeForm" class="row" autocomplete="off">
           <label class="sr-only" for="homeInput">Web address or search</label>
           <input id="homeInput" name="url" type="text" inputmode="url" placeholder="youtube.com or tiktok.com" spellcheck="false" autocapitalize="off" autocomplete="off">
@@ -35,11 +35,11 @@
           <button type="button" class="example" data-url="https://www.tiktok.com/">TikTok</button>
           <button type="button" class="example" data-url="https://en.wikipedia.org/">Wikipedia</button>
         </div>
-        <p id="status" class="status" role="status" aria-live="polite">Starting proxy…</p>
-        <p class="fine">Do not sign in to important accounts through a proxy. This site is a personal project and keeps no logs.</p>
+        <p id="status" class="status" role="status" aria-live="polite">Starting…</p>
+        <p class="fine">Do not sign in to important accounts here. This site is a personal project and keeps no logs.</p>
       </div>
     </section>
-    <iframe id="proxy-frame" title="Proxied page" hidden allow="autoplay; fullscreen; gamepad; encrypted-media; picture-in-picture; pointer-lock" allowfullscreen></iframe>
+    <iframe id="proxy-frame" title="Page view" hidden allow="autoplay; fullscreen; gamepad; encrypted-media; picture-in-picture; pointer-lock" allowfullscreen></iframe>
   </main>
 
   <script src="/scramjet/scramjet.js"></script>

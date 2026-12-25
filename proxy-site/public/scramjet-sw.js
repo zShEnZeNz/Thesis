@@ -26,16 +26,30 @@ function delay(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
+function decodeTarget(value) {
+  try {
+    var text = String(value).replace(/-/g, '+').replace(/_/g, '/');
+    while (text.length % 4) text += '=';
+    var binary = atob(text);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  } catch (err) {
+    return '';
+  }
+}
+
 function proxiedHost(value) {
   try {
     var url = new URL(value);
     if (url.pathname.indexOf(ROUTE_PREFIX) !== 0) return '';
     var rest = url.pathname.slice(ROUTE_PREFIX.length);
-    var first = rest.indexOf('/');
-    if (first < 0) return '';
-    var second = rest.indexOf('/', first + 1);
-    if (second < 0) return '';
-    return new URL(decodeURIComponent(rest.slice(second + 1))).hostname;
+    var cut = rest.lastIndexOf('/');
+    var target = decodeTarget(rest.slice(cut + 1));
+    if (!target) return '';
+    var parsed = new URL(target);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    return parsed.hostname;
   } catch (err) {
     return '';
   }

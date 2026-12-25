@@ -383,7 +383,7 @@ export default {
         language: 'Cloudflare',
         project: {
           name: 'thesis-proxy',
-          description: 'Small Bare relay for Thesis Proxy (Scramjet)',
+          description: 'Small Bare relay for Thesis (Scramjet)',
           version: '1.0.0'
         }
       });

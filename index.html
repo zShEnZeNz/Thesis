@@ -2035,7 +2035,9 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
      ------------------------------------------------------------ */
   const POLL_URL = '';
   const CHAT_URL = 'https://underground-chat-tt3v.onrender.com/channels/@me';
-  const THESIS_PROXY_SITE = 'http://127.0.0.1:8766';
+  // Hosted mode uses your Cloudflare Worker (deployed with wrangler deploy in proxy-site).
+  const THESIS_PROXY_HOSTED = 'https://thesis-proxy.web-port-projects.workers.dev';
+  const THESIS_PROXY_SITE = (location.protocol === 'file:' || /^(127\.0\.0\.1|localhost|\[::1\])$/i.test(location.hostname)) ? 'http://127.0.0.1:8766' : THESIS_PROXY_HOSTED;
   const SITE_ALLOW = 'autoplay; fullscreen; gamepad; encrypted-media; picture-in-picture; pointer-lock';
   const THESIS_PROXY_ORIGIN = THESIS_PROXY_SITE;
   const SITE_PROXY_HOSTS = /(^|\.)(youtube\.com|youtu\.be|tiktok\.com|kbhgames\.com|kdata1\.com)$/i;
@@ -4158,6 +4160,12 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
       f.setAttribute('referrerpolicy', 'no-referrer');
     }
   }
+  function encodeProxyTarget(value) {
+    const bytes = new TextEncoder().encode(String(value));
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
   function mountWebTab(tab) {
     if (!brView) return;
     const p = tab.page;
@@ -4206,7 +4214,7 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
       f.onload = () => {
         if (tab.page !== p || p.key !== key || p.frame !== f || p.mode !== 'site') return;
       };
-      try { f.src = THESIS_PROXY_SITE + '/?url=' + encodeURIComponent(tab.url) + '&k=' + key; } catch (err) { /* ignore */ }
+      try { f.src = THESIS_PROXY_SITE + '/?d=' + encodeProxyTarget(tab.url) + '&k=' + key; } catch (err) { /* ignore */ }
       return;
     }
     f.onload = null;
@@ -4292,6 +4300,7 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     p.req += 1;
     const token = p.req;
     p.key += 1;
+    if (p.siteTimer) { clearTimeout(p.siteTimer); p.siteTimer = null; }
     p.ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const signal = p.ctl ? p.ctl.signal : undefined;
     p.state = 'loading';
@@ -4443,6 +4452,16 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     p.siteFirstNav = true;
     p.elapsedText = '';
     p.empty = false;
+    p.siteReady = false;
+    if (p.siteTimer) clearTimeout(p.siteTimer);
+    const siteKey = p.key;
+    p.siteTimer = window.setTimeout(() => {
+      p.siteTimer = null;
+      if (p.key !== siteKey || p.state !== 'done' || p.mode !== 'site' || p.siteReady) return;
+      if (!webIsActive(tab)) return;
+      setWebStatus(tab, 'Thesis Proxy did not load. It may be offline or unreachable.', false);
+      toast('Thesis Proxy did not load. The hosted proxy may be offline or over its daily limit. For local use, run start.cmd on your PC.');
+    }, 20000);
     const title = titleFromUrl(tab.url);
     tab.title = title;
     recordVisit(tab.url, title);
@@ -5029,6 +5048,10 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     if (!p || p.mode !== 'site') return;
     if (Number(d.k) !== p.key) return;
     const type = String(d.type || '');
+    if (type === 'ready' || type === 'error') {
+      p.siteReady = true;
+      if (p.siteTimer) { clearTimeout(p.siteTimer); p.siteTimer = null; }
+    }
     if (type === 'opened' || type === 'url') {
       const url = normalizeWebUrl(String(d.detail || '').slice(0, 4000));
       if (!url) return;

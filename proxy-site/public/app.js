@@ -1,6 +1,29 @@
 (function () {
   'use strict';
 
+  // Encode the target address with base64url. Proxy URLs then do not show the
+  // site name (for example "tiktok.com") to network filters. scramjet.js has
+  // five small edits so the $io and $rfs query-param URL values use this codec
+  // (encode in rewrite/redirect, decode in the request parser). Keep them if
+  // you update scramjet.js.
+  function codecEncode(value) {
+    if (!value) return value;
+    var bytes = new TextEncoder().encode(String(value));
+    var binary = '';
+    for (var i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function codecDecode(value) {
+    if (!value) return value;
+    var text = String(value).replace(/-/g, '+').replace(/_/g, '/');
+    while (text.length % 4) text += '=';
+    var binary = atob(text);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
   var toolbar = document.getElementById('toolbar');
   var welcome = document.getElementById('welcome');
   var frameEl = document.getElementById('proxy-frame');
@@ -94,6 +117,7 @@
       cfg.scramjetPath = '/scramjet/scramjet.js';
       cfg.wasmPath = '/scramjet/scramjet.wasm';
       cfg.injectPath = '/controller/controller.inject.js';
+      cfg.codec = { encode: codecEncode, decode: codecDecode };
 
       var transport = new window.ThesisBareTransport('/bare/v3/');
       if (transport.init) await transport.init();
@@ -118,7 +142,7 @@
 
   function updateQuery(target) {
     try {
-      var next = target ? '/?url=' + encodeURIComponent(target) : '/';
+      var next = target ? '/?d=' + codecEncode(target) : '/';
       if (window.location.pathname + window.location.search !== next) history.replaceState(null, '', next);
     } catch (err) { /* ignore */ }
   }
@@ -189,8 +213,14 @@
       var href = frameEl.contentWindow.location.href;
       if (!href || href.indexOf(currentControllerUrl) !== 0) return;
       var rest = href.slice(currentControllerUrl.length);
+      var hash = '';
+      var hashAt = rest.indexOf('#');
+      if (hashAt >= 0) { hash = rest.slice(hashAt + 1); rest = rest.slice(0, hashAt); }
+      var queryAt = rest.indexOf('?');
+      if (queryAt >= 0) rest = rest.slice(0, queryAt);
       if (!rest) return;
-      var decoded = decodeURIComponent(rest);
+      var decoded = codecDecode(rest);
+      if (hash) { try { decoded += '#' + codecDecode(hash); } catch (err) { /* ignore */ } }
       if (/^https?:\/\//i.test(decoded)) {
         var clean = cleanTargetUrl(decoded);
         if (clean !== currentTarget) {
@@ -260,7 +290,12 @@
   });
 
   var query = new URLSearchParams(window.location.search);
-  var wanted = normalizeTarget(query.get('url') || query.get('u') || '');
+  var linkToken = query.get('d') || '';
+  var linkTarget = '';
+  if (linkToken) {
+    try { linkTarget = codecDecode(linkToken); } catch (err) { linkTarget = ''; }
+  }
+  var wanted = normalizeTarget(linkTarget || query.get('url') || query.get('u') || '');
   if (wanted) {
     if (homeInput) homeInput.value = wanted;
     openTarget(wanted);
