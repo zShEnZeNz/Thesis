@@ -4461,7 +4461,7 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
       if (!webIsActive(tab)) return;
       setWebStatus(tab, 'Thesis web view did not load. It may be offline or unreachable.', false);
       toast('Thesis web view did not load. The hosted site may be offline or starting up. For local use, run start.cmd on your PC.');
-    }, 20000);
+    }, 45000);
     const title = titleFromUrl(tab.url);
     tab.title = title;
     recordVisit(tab.url, title);
@@ -5049,13 +5049,13 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     if (Number(d.k) !== p.key) return;
     const type = String(d.type || '');
     if (type === 'ready' || type === 'error') {
-      p.siteReady = true;
+      p.siteReady = true; if (type === 'ready' && webIsActive(tab)) setWebStatus(tab, pageStatusText(tab), false);
       if (p.siteTimer) { clearTimeout(p.siteTimer); p.siteTimer = null; }
     }
     if (type === 'opened' || type === 'url') {
       const url = normalizeWebUrl(String(d.detail || '').slice(0, 4000));
       if (!url) return;
-      if (url === tab.url) return;
+      if (url === tab.url) { if (type === 'opened') p.siteFirstNav = false; return; }
       if (/^https?:\/\/([a-z0-9-]+\.)*google\.[a-z.]+\/sorry(\/|\?|$)/i.test(url)) toast('Google stopped this page with a robot check. Reload, or open it in a real browser tab.');
       tab.url = url;
       if (p.siteFirstNav) {
