@@ -1992,7 +1992,7 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
                   <span class="br-menu__label">This page</span>
                   <button type="button" class="br-mi" id="bm-direct" role="menuitem">Load directly (full power)</button>
                   <button type="button" class="br-mi" id="bm-proxy" role="menuitem">Load through proxy (bar follows links)</button>
-                  <button type="button" class="br-mi" id="bm-site" role="menuitem">Load through Thesis Proxy site</button>
+                  <button type="button" class="br-mi" id="bm-site" role="menuitem">Load in Thesis web view</button>
                   <button type="button" class="br-mi" id="bm-open" role="menuitem">Open in a new browser tab ↗</button>
                   <button type="button" class="br-mi" id="bm-copy" role="menuitem">Copy address</button>
                 </div>
@@ -2035,8 +2035,8 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
      ------------------------------------------------------------ */
   const POLL_URL = '';
   const CHAT_URL = 'https://underground-chat-tt3v.onrender.com/channels/@me';
-  // Hosted mode uses your Cloudflare Worker (deployed with wrangler deploy in proxy-site).
-  const THESIS_PROXY_HOSTED = 'https://thesis-proxy.web-port-projects.workers.dev';
+  // Hosted mode uses the Thesis site viewer (thesis-reader, hosted on Render).
+  const THESIS_PROXY_HOSTED = 'https://thesis-reader.onrender.com';
   const THESIS_PROXY_SITE = (location.protocol === 'file:' || /^(127\.0\.0\.1|localhost|\[::1\])$/i.test(location.hostname)) ? 'http://127.0.0.1:8766' : THESIS_PROXY_HOSTED;
   const SITE_ALLOW = 'autoplay; fullscreen; gamepad; encrypted-media; picture-in-picture; pointer-lock';
   const THESIS_PROXY_ORIGIN = THESIS_PROXY_SITE;
@@ -3928,17 +3928,17 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     if (p.mode === 'start') return START_STATUS;
     if (p.mode === 'search') return 'Thesis Search · scripts on' + (p.elapsedText ? ' · ' + p.elapsedText : '');
     if (p.mode === 'direct') return 'Direct load · full power · bar does not follow links';
-    if (p.mode === 'site') return 'Proxied via ' + (p.site || 'Thesis Proxy') + ' · scripts on' + (p.elapsedText ? ' · ' + p.elapsedText : '');
+    if (p.mode === 'site') return 'Thesis view · scripts on' + (p.elapsedText ? ' · ' + p.elapsedText : '');
     return 'Proxied via ' + (p.site || 'proxy') + ' · scripts on' + (p.elapsedText ? ' · ' + p.elapsedText : '');
   }
   function paintModeButton(tab) {
     if (!brMode) return;
     const mode = tab.page.mode;
-    const label = mode === 'direct' ? 'Direct' : ((mode === 'proxy' || mode === 'site') ? 'Proxy' : 'Thesis');
+    const label = mode === 'direct' ? 'Direct' : (mode === 'proxy' ? 'Proxy' : 'Thesis');
     if (brMode.textContent !== label) brMode.textContent = label;
     brMode.dataset.mode = mode === 'site' ? 'proxy' : mode;
     brMode.disabled = mode === 'start' || mode === 'search';
-    brMode.title = mode === 'site' ? 'This page loads through the Thesis Proxy site. Click to load it directly instead.' : mode === 'direct'
+    brMode.title = mode === 'site' ? 'This page loads in the Thesis web view. Click to load it directly instead.' : mode === 'direct'
       ? 'Direct page (full power). Links inside the site do not update the bar. Click to load through the proxy instead.'
       : (mode === 'proxy'
         ? 'This page loads through a proxy. Click to load it directly instead.'
@@ -3958,7 +3958,7 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     if (!brStatusTag) return;
     const mode = tab.page.mode;
     const text = mode === 'direct' ? 'direct · bar not synced with links'
-      : ((mode === 'proxy' || mode === 'site') ? 'proxy · scripts on · links stay inside' : 'built in · scripts on');
+      : (mode === 'site' ? 'Thesis view · scripts on · links stay inside' : (mode === 'proxy' ? 'proxy · scripts on · links stay inside' : 'built in · scripts on'));
     if (brStatusTag.textContent !== text) brStatusTag.textContent = text;
   }
   function paintWebChrome(tab) {
@@ -4097,7 +4097,7 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
         const siteBtn = document.createElement('button');
         siteBtn.type = 'button';
         siteBtn.className = 'btn btn--ghost';
-        siteBtn.textContent = 'Try Thesis Proxy site';
+        siteBtn.textContent = 'Try Thesis web view';
         siteBtn.addEventListener('click', () => { loadWeb(tab, tab.url, { forceMode: 'site' }); });
         actions.appendChild(siteBtn);
       }
@@ -4448,7 +4448,7 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     p.error = '';
     p.log = [];
     p.statusText = '';
-    p.site = 'thesis-proxy';
+    p.site = 'Thesis';
     p.siteFirstNav = true;
     p.elapsedText = '';
     p.empty = false;
@@ -4459,8 +4459,8 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
       p.siteTimer = null;
       if (p.key !== siteKey || p.state !== 'done' || p.mode !== 'site' || p.siteReady) return;
       if (!webIsActive(tab)) return;
-      setWebStatus(tab, 'Thesis Proxy did not load. It may be offline or unreachable.', false);
-      toast('Thesis Proxy did not load. The hosted proxy may be offline or over its daily limit. For local use, run start.cmd on your PC.');
+      setWebStatus(tab, 'Thesis web view did not load. It may be offline or unreachable.', false);
+      toast('Thesis web view did not load. The hosted site may be offline or starting up. For local use, run start.cmd on your PC.');
     }, 20000);
     const title = titleFromUrl(tab.url);
     tab.title = title;
@@ -5078,8 +5078,8 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     } else if (type === 'error') {
       const text = cleanTitle(String(d.detail || ''));
       if (text) {
-        toast('Thesis Proxy: ' + text);
-        if (webIsActive(tab)) setWebStatus(tab, 'Thesis Proxy: ' + text, false);
+        toast('Thesis: ' + text);
+        if (webIsActive(tab)) setWebStatus(tab, 'Thesis: ' + text, false);
       }
     }
   }
@@ -5097,7 +5097,7 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     const owner = ownerForSource(e.source);
     if (!owner) return;
     const d = e.data;
-    if (d && d.source === 'thesis-proxy') {
+    if (d && (d.source === 'thesis-proxy' || d.source === 'thesis')) {
       if (owner.page.mode === 'site' && e.origin === THESIS_PROXY_ORIGIN) handleSiteMessage(owner, d);
       return;
     }
@@ -5154,7 +5154,7 @@ html.cursor-on input[type="radio"],html.cursor-on input[type="range"]{cursor:poi
     if (!/^https?:\/\//i.test(tab.url)) return;
     closeBrowserMenu();
     loadWeb(tab, tab.url, { forceMode: mode });
-    toast(mode === 'direct' ? 'Loading this page directly' : (mode === 'site' ? 'Loading this page through the Thesis Proxy site' : 'Loading this page through the proxy'));
+    toast(mode === 'direct' ? 'Loading this page directly' : (mode === 'site' ? 'Loading this page in the Thesis web view' : 'Loading this page through the proxy'));
   }
   function copyAddress(text) {
     const done = () => { toast('Address copied'); closeBrowserMenu(); };
